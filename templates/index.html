@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion-Aware Multilingual AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .emotion-badges {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .emotion-badge {
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .emotion-badge.happy { background: #f39c12; }
+        .emotion-badge.sad { background: #3498db; }
+        .emotion-badge.angry { background: #e74c3c; }
+        .emotion-badge.fearful { background: #9b59b6; }
+        .emotion-badge.neutral { background: #95a5a6; }
+
+        .stats-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .stats-box label {
+            display: block;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stats-box .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+            overflow-y: auto;
+            max-height: 350px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.ai .message-content {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        .message-meta {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 3px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-area button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .input-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-area button:active {
+            transform: translateY(0);
+        }
+
+        .emotion-info {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .emotion-info.show {
+            display: block;
+        }
+
+        .emotion-info strong {
+            color: #856404;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 15px;
+        }
+
+        .spinner {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: spin 0.8s infinite;
+        }
+
+        .spinner:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .spinner:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        @keyframes spin {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-small {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        .btn-small:hover {
+            background: #bdc3c7;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .stats-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .stats-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 15px;
+        }
+
+        .modal-header button {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                display: flex;
+                gap: 20px;
+            }
+
+            .emotion-badges {
+                grid-template-columns: 1fr 1fr 1fr;
+                flex: 1;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>🎯 Emotions</h2>
+            <div class="emotion-badges">
+                <div class="emotion-badge happy">😊 Happy</div>
+                <div class="emotion-badge sad">😢 Sad</div>
+                <div class="emotion-badge angry">😠 Angry</div>
+                <div class="emotion-badge fearful">😨 Fearful</div>
+                <div class="emotion-badge neutral">😐 Neutral</div>
+            </div>
+
+            <h2 style="margin-top: 30px;">📊 Stats</h2>
+            <div class="stats-box">
+                <label>Total Messages</label>
+                <div class="value" id="totalMessages">0</div>
+            </div>
+            <div class="stats-box">
+                <label>Languages Detected</label>
+                <div class="value" id="languagesDetected">0</div>
+            </div>
+            <div class="stats-box">
+                <label>Code-Switched Messages</label>
+                <div class="value" id="codeSwitchedCount">0</div>
+            </div>
+            <div class="stats-box">
+                <label>Avg Emotion Confidence</label>
+                <div class="value" id="avgConfidence">0%</div>
+            </div>
+
+            <button class="btn btn-small" onclick="viewStats()" style="width: 100%; margin-top: 20px;">View Full Stats</button>
+            <button class="btn btn-small" onclick="downloadLogs()" style="width: 100%; margin-top: 10px;">📥 Download Logs</button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>🌍 Emotion-Aware Multilingual AI</h1>
+                <p>Supporting Indian Languages with Code-Switch Detection</p>
+            </div>
+
+            <div class="chat-area" id="chatArea">
+                <div style="text-align: center; color: #7f8c8d; margin-top: 30px;">
+                    <p>👋 Start a conversation in any Indian language or English</p>
+                    <p style="font-size: 12px; margin-top: 10px;">Code-switching is supported!</p>
+                </div>
+            </div>
+
+            <div class="emotion-info" id="emotionInfo"></div>
+
+            <div class="input-area">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Type your message (Hindi, Tamil, Telugu, etc. supported)..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button onclick="sendMessage()">Send</button>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-small" onclick="clearChat()">🗑️ Clear Chat</button>
+                <button class="btn btn-small" onclick="copyChat()">📋 Copy Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Modal -->
+    <div class="stats-modal" id="statsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📊 Conversation Statistics</h2>
+                <button onclick="closeStats()">✕</button>
+            </div>
+            <div id="statsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let messageCount = 0;
+        const chatArea = document.getElementById('chatArea');
+        const messageInput = document.getElementById('messageInput');
+        const emotionInfo = document.getElementById('emotionInfo');
+
+        function formatTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, sender, metadata = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            let metaHtml = '';
+            if (metadata) {
+                metaHtml = `
+                    <div class="message-meta">
+                        ${metadata}
+                    </div>
+                `;
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${text}
+                    ${metaHtml}
+                </div>
+            `;
+
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showLoading() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.id = 'loading';
+            loadingDiv.innerHTML = '<div class="spinner"></div><div class="spinner"></div><div class="spinner"></div>';
+            chatArea.appendChild(loadingDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loading');
+            if (loading) loading.remove();
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Clear emotion info
+            emotionInfo.classList.remove('show');
+
+            // Add user message to chat
+            addMessage(message, 'user', formatTime());
+            messageCount++;
+
+            messageInput.value = '';
+            showLoading();
+
+            try {
+                const response = await fetch('/api/process', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.success) {
+                    // Add AI response
+                    const metaText = `Language: ${data.detected_language} | Emotion: ${data.detected_emotion} (${(data.emotion_confidence * 100).toFixed(1)}%)`;
+                    addMessage(data.ai_response, 'ai', metaText);
+
+                    // Show emotion info
+                    let codeSwitch = data.is_code_switched ? `Code-switch detected (${data.languages_detected.join(', ')})` : 'No code-switching';
+                    emotionInfo.innerHTML = `
+                        <strong>Language:</strong> ${data.detected_language} | 
+                        <strong>Emotion:</strong> ${data.detected_emotion} | 
+                        ${codeSwitch}
+                    `;
+                    emotionInfo.classList.add('show');
+
+                    // Ask for feedback
+                    showFeedback(message, data);
+                    
+                    updateStats();
+                } else {
+                    hideLoading();
+                    addMessage('❌ Error: ' + data.error, 'ai');
+                }
+            } catch (error) {
+                hideLoading();
+                addMessage('❌ Error: ' + error.message, 'ai');
+            }
+        }
+
+        function showFeedback(originalMessage, responseData) {
+            setTimeout(() => {
+                const feedbackDiv = document.createElement('div');
+                feedbackDiv.style.cssText = 'text-align: center; gap: 10px; display: flex; justify-content: center; margin-top: 10px;';
+                feedbackDiv.innerHTML = `
+                    <button class="btn btn-success" onclick="submitFeedback('${responseData.message_id}', 'helpful', 1)">👍 Helpful</button>
+                    <button class="btn btn-danger" onclick="submitFeedback('${responseData.message_id}', 'not helpful', 0)">👎 Not Helpful</button>
+                `;
+                chatArea.appendChild(feedbackDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+
+                // Store response data for feedback submission
+                window.lastResponse = {
+                    user_input: originalMessage,
+                    language: responseData.detected_language,
+                    code_switched: responseData.is_code_switched,
+                    languages_detected: responseData.languages_detected,
+                    translated_text: responseData.translated_text,
+                    emotion: responseData.detected_emotion,
+                    emotion_confidence: responseData.emotion_confidence,
+                    ai_response: responseData.ai_response
+                };
+            }, 500);
+        }
+
+        async function submitFeedback(messageId, feedback, rating) {
+            try {
+                await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ...window.lastResponse,
+                        feedback: feedback,
+                        rating: rating
+                    })
+                });
+                
+                const feedbackButtons = document.querySelectorAll('.btn-success, .btn-danger');
+                feedbackButtons.forEach(btn => btn.remove());
+            } catch (error) {
+                console.error('Feedback error:', error);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function clearChat() {
+            chatArea.innerHTML = '<div style="text-align: center; color: #7f8c8d; margin-top: 30px;"><p>👋 Start a conversation in any Indian language or English</p></div>';
+            messageCount = 0;
+        }
+
+        function copyChat() {
+            const messages = chatArea.querySelectorAll('.message-content');
+            let chatText = '';
+            messages.forEach(msg => {
+                chatText += msg.textContent + '\n\n';
+            });
+            navigator.clipboard.writeText(chatText);
+            alert('Chat copied to clipboard!');
+        }
+
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const stats = data.statistics;
+                    document.getElementById('totalMessages').textContent = stats.total_conversations;
+                    document.getElementById('languagesDetected').textContent = stats.unique_languages;
+                    document.getElementById('codeSwitchedCount').textContent = stats.code_switched_count;
+                    document.getElementById('avgConfidence').textContent = (stats.average_emotion_confidence * 100).toFixed(0) + '%';
+                }
+            } catch (error) {
+                console.error('Stats update error:', error);
+            }
+        }
+
+        async function viewStats() {
+            const modal = document.getElementById('statsModal');
+            modal.classList.add('show');
+
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const stats = data.statistics;
+                    const emotionDist = stats.emotion_distribution;
+                    
+                    let emotionHtml = '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">';
+                    for (const [emotion, count] of Object.entries(emotionDist)) {
+                        emotionHtml += `<div style="background: #f0f0f0; padding: 15px; border-radius: 8px;"><strong>${emotion}</strong><div style="font-size: 20px; color: #667eea; margin-top: 5px;">${count}</div></div>`;
+                    }
+                    emotionHtml += '</div>';
+
+                    document.getElementById('statsContent').innerHTML = `
+                        <p><strong>Total Conversations:</strong> ${stats.total_conversations}</p>
+                        <p><strong>Unique Languages:</strong> ${stats.unique_languages}</p>
+                        <p><strong>Code-Switched Messages:</strong> ${stats.code_switched_count}</p>
+                        <p><strong>Average Emotion Confidence:</strong> ${(stats.average_emotion_confidence * 100).toFixed(2)}%</p>
+                        <h3 style="margin-top: 20px;">Emotion Distribution:</h3>
+                        ${emotionHtml}
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('statsContent').innerHTML = '<p>Error loading statistics</p>';
+            }
+        }
+
+        function closeStats() {
+            document.getElementById('statsModal').classList.remove('show');
+        }
+
+        async function downloadLogs() {
+            try {
+                const response = await fetch('/api/download-logs');
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'emotion_conversation_log.csv';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } catch (error) {
+                alert('Error downloading logs');
+            }
+        }
+
+        // Initialize stats on page load
+        window.addEventListener('load', updateStats);
+
+        // Close modal on outside click
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('statsModal');
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
